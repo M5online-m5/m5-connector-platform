@@ -26,7 +26,7 @@ async def verify_key(x_api_key: str = Header(default="", alias="X-API-Key")):
 async def _proxy(backend: str, path: str, method: str = "GET", body: dict = None):
     """Proxy request para o connector backend"""
     url = f"{backend}{path}"
-    headers = {"X-API-Key": SERVICE_KEY}
+    headers = {"X-Service-Key": SERVICE_KEY}
     try:
         async with httpx.AsyncClient(timeout=20) as c:
             if method == "GET":
@@ -44,7 +44,7 @@ async def _proxy(backend: str, path: str, method: str = "GET", body: dict = None
 # ─── ML ────────────────────────────────────────────────
 @app.get("/pull/ml/orders", dependencies=[Depends(verify_key)])
 async def pull_ml_orders(limit: int = 50):
-    data = await _proxy(ML_GW, f"/integrations/mercadolivre/orders?limit={limit}")
+    data = {"data": await _proxy(ML_GW, f"/integrations/mercadolivre/orders?limit={limit}")}
     return {"marketplace": "ml", "source": "connector", "data": data}
 
 @app.get("/pull/ml/products", dependencies=[Depends(verify_key)])

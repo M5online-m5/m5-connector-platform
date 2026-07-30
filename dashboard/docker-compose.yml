@@ -1,0 +1,22 @@
+services:
+  dashboard:
+    image: python:3.12-slim
+    container_name: m5_dashboard
+    restart: unless-stopped
+    working_dir: /app
+    command: sh -c "pip install -q fastapi uvicorn httpx pydantic 2>/dev/null && python main.py"
+    volumes:
+      - /var/snap/docker/common/dashboard:/app
+    environment:
+      - DASHBOARD_PORT=8768
+      - CONNECTOR_GW_URL=http://m5_connector_gateway:8766
+      - CONNECTOR_SERVICE_KEY=ZhBhvqef6UeyQsBhZAAN4O/opQe6F9QFtsd7VV9mHK0=
+      - AUTOMATION_URL=http://m5_automation_api:8765
+    networks:
+      - proxy
+    ports:
+      - "8768:8768"
+
+networks:
+  proxy:
+    external: true
