@@ -52,7 +52,7 @@ async def sync_shopee(conn):
                 VALUES ($1, $2, $3, $4, $5, NOW(), 'shopee')
                 ON CONFLICT (order_id) DO UPDATE SET
                     status = EXCLUDED.status, last_synced_at = NOW()
-            """, int(ext.replace("ORDER", "").replace("SN", "") or "0"), o.get("status"),
+            """, abs(hash(ext)) % 100000000000, o.get("status"),
                 float(o.get("total_amount", 0)), o.get("currency", "BRL"), json.dumps(o))
             count += 1
         except Exception as e:

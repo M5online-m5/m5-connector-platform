@@ -1,4 +1,4 @@
-"""Shopee Connector v5 — GET para orders, POST só para push"""
+"""Shopee Connector v6 — aceita X-API-Key e X-Service-Key"""
 import os, json, time, hashlib, hmac, logging
 from datetime import datetime
 from pathlib import Path
@@ -8,8 +8,7 @@ import httpx
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger('shopee-connector')
-
-app = FastAPI(title='Shopee Connector', version='5.0.0')
+app = FastAPI(title='Shopee Connector', version='6.0.0')
 app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_methods=['*'], allow_headers=['*'])
 
 PARTNER_ID = int(os.getenv('SHOPEE_PARTNER_ID', '0'))
@@ -25,19 +24,21 @@ def _load():
         except: pass
     return {}
 _TOKEN = _load()
-
 def _save(t):
     TOKEN_FILE.parent.mkdir(parents=True, exist_ok=True)
     TOKEN_FILE.write_text(json.dumps(t))
 
 def _sign(ts, token='', path=''):
     base = str(PARTNER_ID) + path + str(ts)
-    if token: base += token
-    if SHOP_ID: base += str(SHOP_ID)
+    if token: base += token + str(SHOP_ID)
     return hmac.new(API_KEY.encode(), base.encode(), hashlib.sha256).hexdigest()
 
-async def verify_key(x_api_key: str = Header(default='', alias='X-API-Key')):
-    if SERVICE_KEY and x_api_key != SERVICE_KEY:
+# Aceita ambos headers para compatibilidade com Gateway
+async def verify_key(
+    x_api_key: str = Header(default='', alias='X-API-Key'),
+    x_service_key: str = Header(default='', alias='X-Service-Key')
+):
+    if SERVICE_KEY and x_api_key != SERVICE_KEY and x_service_key != SERVICE_KEY:
         raise HTTPException(401, 'Invalid API Key')
 
 async def get_token():
@@ -68,10 +69,8 @@ async def api(path, params=None, data=None, method='GET'):
     try:
         async with httpx.AsyncClient(timeout=25) as c:
             url = API_URL+path
-            if method == 'GET':
-                r = await c.get(url, params=p)
-            else:
-                r = await c.post(url, params=p, json=data or {})
+            if method == 'GET': r = await c.get(url, params=p)
+            else: r = await c.post(url, params=p, json=data or {}, headers={'Content-Type':'application/json'})
             if r.status_code == 200:
                 d = r.json()
                 return None if d.get('error') else d
@@ -94,7 +93,7 @@ async def callback(code='', shop_id=0):
 
 @app.get('/health')
 def health():
-    return {'service':'shopee-connector','version':'5.0.0','authorized':bool(_TOKEN.get('access_token'))}
+    return {'service':'shopee-connector','version':'6.0.0','authorized':bool(_TOKEN.get('access_token'))}
 
 @app.get('/pull/orders')
 async def pull_orders(limit=50, _=Depends(verify_key)):
@@ -107,33 +106,23 @@ async def pull_orders(limit=50, _=Depends(verify_key)):
     if sns:
         d=await api('/api/v2/order/get_order_detail',params={'order_sn_list':','.join(sns[:50]),'response_optional_fields':'buyer_username,estimated_shipping_fee'})
         if d:
-            for o in d.get('response',{}).get('order_list',[]):
-                dets[o.get('order_sn','')]=o
+            for o in d.get('response',{}).get('order_list',[]): dets[o.get('order_sn','')]=o
     orders=[]
     for o in raw:
         sn=o.get('order_sn',''); det=dets.get(sn,{})
-        orders.append({
-            'external_id':sn,
-            'status':det.get('order_status',''),
-            'total_amount':float(det.get('escrow_amount',det.get('total_amount',0)) or 0),
-            'currency':det.get('currency','BRL'),
-            'created_at':datetime.fromtimestamp(det.get('create_time',0)).isoformat() if det.get('create_time') else '',
-            'customer_name':det.get('buyer_username',''),
-        })
+        orders.append({'external_id':sn,'status':det.get('order_status',''),'total_amount':float(det.get('escrow_amount',det.get('total_amount',0)) or 0),'currency':det.get('currency','BRL'),'created_at':datetime.fromtimestamp(det.get('create_time',0)).isoformat() if det.get('create_time') else '','customer_name':det.get('buyer_username','')})
     return {'marketplace':'shopee','count':len(orders),'data':orders}
 
 @app.get('/pull/products')
 async def pull_products(limit=50, offset=0, _=Depends(verify_key)):
-    r=await api('/api/v2/product/get_item_list',params={'page_size':min(int(limit),100),'page_number':(int(offset)//int(limit))+1,'item_status':'NORMAL'})
+    r=await api('/api/v2/product/get_item_list',params={'page_size':min(int(limit),100),'page_number':(int(offset)//int(limit))+1})
     if not r: return {'marketplace':'shopee','count':0,'data':[]}
-    items=r.get('response',{}).get('item_list',[])
-    ids=[str(i.get('item_id','')) for i in items if i.get('item_id')]
+    items=r.get('response',{}).get('item_list',[]); ids=[str(i.get('item_id','')) for i in items if i.get('item_id')]
     dets={}
     if ids:
         d=await api('/api/v2/product/get_item_base_info',params={'item_id_list':','.join(ids[:50])})
         if d:
-            for o in d.get('response',{}).get('item_list',[]):
-                dets[str(o.get('item_id',''))]=o
+            for o in d.get('response',{}).get('item_list',[]): dets[str(o.get('item_id',''))]=o
     products=[]
     for i in items:
         iid=str(i.get('item_id','')); det=dets.get(iid,{})
@@ -144,6 +133,16 @@ async def pull_products(limit=50, offset=0, _=Depends(verify_key)):
 async def push_pricing(req:dict, _=Depends(verify_key)):
     r=await api('/api/v2/product/update_price',data={'item_id':int(req.get('external_id',0)),'price_list':[{'model_id':0,'original_price':float(req.get('price',0))}]},method='POST')
     return {'status':'updated' if r else 'error'}
+
+@app.post('/push/stock')
+async def push_stock(req:dict, _=Depends(verify_key)):
+    r=await api('/api/v2/product/update_stock',data={'item_id':int(req.get('external_id',0)),'stock_list':[{'model_id':0,'normal_stock':int(req.get('stock',0))}]},method='POST')
+    return {'status':'updated' if r else 'error'}
+
+@app.post('/auth/refresh')
+async def auth_refresh(_=Depends(verify_key)):
+    t=await get_token()
+    return {'status':'ok' if t else 'fail'}
 
 if __name__=='__main__':
     import uvicorn
