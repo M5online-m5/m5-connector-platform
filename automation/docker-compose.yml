@@ -1,0 +1,32 @@
+services:
+  m5-automation-api:
+    image: python:3.12-slim
+    container_name: m5_automation_api
+    restart: unless-stopped
+    working_dir: /app
+    command: sh -c "pip install -q fastapi uvicorn httpx beautifulsoup4 lxml pillow pydantic pydantic_settings 2>/dev/null && python -m services.m5_automation_api"
+    volumes:
+      - /var/snap/docker/common/m5-automation:/app
+      - /var/snap/docker/common/m5-automation/data:/data
+    environment:
+      - M5_AUTOMATION_PORT=8765
+      - M5_TEMPLATES_DIR=/app/templates
+      - M5_SCRAPING_DATA=/data/scraping
+      - M5_IMAGE_OUTPUT=/data/images
+      - EVOLUTION_URL=http://evolution-api:8080
+      - EVOLUTION_API_KEY=s0qwUsjuYj3EZl6zeeFpFw973vHN6DYaGPZOdYVT
+      - MELI_CLIENT_ID=5033172991222056
+      - MELI_CLIENT_SECRET=v0GcPXRnN4poAsoLvUtd02zthpgLqY8F
+      - CONNECTOR_SERVICE_KEY=ZhBhvqef6UeyQsBhZAAN4O/opQe6F9QFtsd7VV9mHK0=
+      - CONNECTOR_URL=http://m5_marketplace_connector:8000
+    networks:
+      - proxy
+      - proxy_public
+    ports:
+      - "8765:8765"
+
+networks:
+  proxy:
+    external: true
+  proxy_public:
+    external: true

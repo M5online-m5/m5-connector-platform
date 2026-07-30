@@ -1,0 +1,189 @@
+http:
+  middlewares:
+    minio-auth:
+      basicAuth:
+        users:
+        - m5admin:$2y$05$5YcQXobiPU2wLra1ut3xRuiME/SyodLrc32NovNeru84eqruvICri
+  routers:
+    chatwoot:
+      entrypoints: websecure
+      rule: Host(`chatwoot.m5online.com.br`)
+      service: chatwoot
+      tls:
+        certResolver: letsencrypt
+    connector-api:
+      entrypoints: websecure
+      rule: Host(`connector-api.m5online.com.br`)
+      service: connector-api
+      tls:
+        certResolver: letsencrypt
+    connector:
+      entrypoints: websecure
+      rule: Host(`connector.m5online.com.br`)
+      service: connector
+      tls:
+        certResolver: letsencrypt
+    enigma:
+      entrypoints: websecure
+      rule: Host(`prod.m5online.com.br`)
+      service: enigma
+      tls:
+        certResolver: letsencrypt
+    evolution:
+      entrypoints: websecure
+      rule: Host(`evolution.m5online.com.br`)
+      service: evolution
+      tls:
+        certResolver: letsencrypt
+    hub-frontend:
+      entrypoints: websecure
+      rule: Host(`hub.m5online.com.br`)
+      service: hub-frontend
+      tls:
+        certResolver: letsencrypt
+    m5-automation:
+      entrypoints: websecure
+      rule: Host(`api.m5online.com.br`)
+      service: m5-automation
+      tls:
+        certResolver: letsencrypt
+    minio-api:
+      entrypoints: websecure
+      rule: Host(`s3.m5online.com.br`)
+      service: minio-api
+      tls:
+        certResolver: letsencrypt
+    minio-console:
+      entrypoints: websecure
+      middlewares: minio-auth
+      rule: Host(`minio.m5online.com.br`)
+      service: minio-console
+      tls:
+        certResolver: letsencrypt
+    n8n-editor:
+      entrypoints: websecure
+      rule: Host(`n8n.m5online.com.br`)
+      service: n8n-editor
+      tls:
+        certResolver: letsencrypt
+    n8n-webhook:
+      entrypoints: websecure
+      rule: Host(`webhook.m5online.com.br`)
+      service: n8n-webhook
+      tls:
+        certResolver: letsencrypt
+    omniroute:
+      entrypoints: websecure
+      rule: Host(`gateway.m5online.com.br`)
+      service: omniroute
+      tls:
+        certResolver: letsencrypt
+    openwebui:
+      entrypoints: websecure
+      rule: Host(`ai.m5online.com.br`)
+      service: openwebui
+      tls:
+        certResolver: letsencrypt
+    paperclip:
+      entrypoints: websecure
+      rule: Host(`paperclip.m5online.com.br`)
+      service: paperclip
+      tls:
+        certResolver: letsencrypt
+    portainer:
+      entrypoints: websecure
+      rule: Host(`portainer.m5online.com.br`)
+      service: portainer
+      tls:
+        certResolver: letsencrypt
+    qdrant:
+      entrypoints: websecure
+      rule: Host(`qdrant.m5online.com.br`)
+      service: qdrant
+      tls:
+        certResolver: letsencrypt
+    shopee-webhook:
+      entrypoints: websecure
+      rule: Host(`connector.m5online.com.br`) && PathPrefix(`/integrations/shopee`)
+      service: shopee-webhook
+      tls:
+        certResolver: letsencrypt
+    whoami:
+      entrypoints: websecure
+      rule: Host(`whoami.m5online.com.br`)
+      service: whoami
+      tls:
+        certResolver: letsencrypt
+  services:
+    chatwoot:
+      loadBalancer:
+        servers:
+        - url: http://chatwoot:3000
+    connector-api:
+      loadBalancer:
+        servers:
+        - url: http://m5_connector_gateway:8766
+    connector:
+      loadBalancer:
+        servers:
+        - url: http://m5_marketplace_connector:8000
+    enigma:
+      loadBalancer:
+        servers:
+        - url: http://enigma-nginx:3001
+    evolution:
+      loadBalancer:
+        servers:
+        - url: http://evolution-api:8080
+    hub-frontend:
+      loadBalancer:
+        servers:
+        - url: http://m5_hub_next:3000
+    m5-automation:
+      loadBalancer:
+        servers:
+        - url: http://m5_automation_api:8765
+    minio-api:
+      loadBalancer:
+        servers:
+        - url: http://minio:9000
+    minio-console:
+      loadBalancer:
+        servers:
+        - url: http://minio:9001
+    n8n-editor:
+      loadBalancer:
+        servers:
+        - url: http://n8n_editor:5678
+    n8n-webhook:
+      loadBalancer:
+        servers:
+        - url: http://n8n_webhook:5678
+    omniroute:
+      loadBalancer:
+        servers:
+        - url: http://omniroute:20128
+    openwebui:
+      loadBalancer:
+        servers:
+        - url: http://openwebui:8080
+    paperclip:
+      loadBalancer:
+        servers:
+        - url: http://paperclip:3100
+    portainer:
+      loadBalancer:
+        servers:
+        - url: http://portainer:9000
+    qdrant:
+      loadBalancer:
+        servers:
+        - url: http://qdrant:6333
+    shopee-webhook:
+      loadBalancer:
+        servers:
+        - url: http://shopee-webhook:3004
+    whoami:
+      loadBalancer:
+        servers:
+        - url: http://whoami:80

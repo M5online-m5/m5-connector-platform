@@ -1,0 +1,8 @@
+{
+  "default": "{message}",
+  "price_alert": "⚠️ Alerta de Preço!\n\nProduto: {product}\nPreço atual: R$ {price}\nVariação: {variation}%\n\nAcesse: https://hub.m5online.com.br",
+  "approval_pending": "✅ Nova aprovação pendente!\n\nTipo: {approval_type}\nDescrição: {description}\n\nhttps://hub.m5online.com.br",
+  "daily_summary": "📊 Resumo Diário M5 Hub\n\n{date}\n\nProdutos ativos: {active_products}\nPedidos: {today_orders}\nFaturamento: R$ {revenue}\nAlertas: {alerts}\n\nhttps://hub.m5online.com.br",
+  "system_alert": "🔴 Alerta Sistema\n\n{service}: {status}\n{message}\n{timestamp}",
+  "scraping_complete": "✅ Coleta concluída\n\n{source}: {count} produtos\nMédia: R$ {avg_price}\n\n{timestamp}"
+}
