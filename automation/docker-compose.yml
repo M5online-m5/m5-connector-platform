@@ -14,10 +14,10 @@ services:
       - M5_SCRAPING_DATA=/data/scraping
       - M5_IMAGE_OUTPUT=/data/images
       - EVOLUTION_URL=http://evolution-api:8080
-      - EVOLUTION_API_KEY=s0qwUsjuYj3EZl6zeeFpFw973vHN6DYaGPZOdYVT
-      - MELI_CLIENT_ID=5033172991222056
-      - MELI_CLIENT_SECRET=v0GcPXRnN4poAsoLvUtd02zthpgLqY8F
-      - CONNECTOR_SERVICE_KEY=ZhBhvqef6UeyQsBhZAAN4O/opQe6F9QFtsd7VV9mHK0=
+      - EVOLUTION_API_KEY=${EVOLUTION_API_KEY:?EVOLUTION_API_KEY is required}
+      - MELI_CLIENT_ID=${MELI_CLIENT_ID:?MELI_CLIENT_ID is required}
+      - MELI_CLIENT_SECRET=${MELI_CLIENT_SECRET:?MELI_CLIENT_SECRET is required}
+      - CONNECTOR_SERVICE_KEY=${CONNECTOR_SERVICE_KEY:?CONNECTOR_SERVICE_KEY is required}
       - CONNECTOR_URL=http://m5_marketplace_connector:8000
     networks:
       - proxy

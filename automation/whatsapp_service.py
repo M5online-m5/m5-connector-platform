@@ -16,7 +16,7 @@ logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("m5-whatsapp")
 
 EVOLUTION_URL = os.getenv("EVOLUTION_URL", "http://evolution-api:8080")
-EVOLUTION_API_KEY = os.getenv("EVOLUTION_API_KEY", "s0qwUsjuYj3EZl6zeeFpFw973vHN6DYaGPZOdYVT")
+EVOLUTION_API_KEY = os.getenv("EVOLUTION_API_KEY", "")
 DEFAULT_INSTANCE = os.getenv("EVOLUTION_INSTANCE", "m5hub")
 
 
