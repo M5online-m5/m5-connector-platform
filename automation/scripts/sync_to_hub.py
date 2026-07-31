@@ -1,5 +1,5 @@
 """Sync to Hub — Puxa dados dos conectores e salva no banco do Hub"""
-import os, sys, json, logging, asyncio
+import os, sys, json, logging, asyncio, hashlib
 from datetime import datetime
 import httpx, asyncpg
 
@@ -8,7 +8,7 @@ log = logging.getLogger("sync-hub")
 
 GW = os.getenv("CONNECTOR_GW_URL", "http://m5_connector_gateway:8766")
 KEY = os.getenv("CONNECTOR_SERVICE_KEY", "")
-DB = os.getenv("DATABASE_URL", "postgresql://m5hub:8eae1dddbf9d572c7bf897c08aeb14f6e6d080aea45e38af93944972394b1d96@m5_hub_postgres:5432/m5hub")
+DB = os.getenv("DATABASE_URL", "")
 
 async def fetch(path):
     try:
@@ -47,12 +47,13 @@ async def sync_shopee(conn):
         ext = o.get("external_id", "")
         if not ext: continue
         try:
+            stable_order_id = int(hashlib.sha256(ext.encode("utf-8")).hexdigest()[:15], 16)
             await conn.execute("""
                 INSERT INTO ml_orders (order_id, status, total_amount, currency, items_json, last_synced_at, marketplace)
                 VALUES ($1, $2, $3, $4, $5, NOW(), 'shopee')
                 ON CONFLICT (order_id) DO UPDATE SET
                     status = EXCLUDED.status, last_synced_at = NOW()
-            """, abs(hash(ext)) % 100000000000, o.get("status"),
+            """, stable_order_id, o.get("status"),
                 float(o.get("total_amount", 0)), o.get("currency", "BRL"), json.dumps(o))
             count += 1
         except Exception as e:
@@ -61,6 +62,8 @@ async def sync_shopee(conn):
     return count
 
 async def main():
+    if not DB:
+        raise RuntimeError("DATABASE_URL is required")
     conn = await asyncpg.connect(DB)
     try:
         ml = await sync_ml(conn)

@@ -17,7 +17,7 @@ SERVICE_KEY = os.getenv('CONNECTOR_SERVICE_KEY', '')
 ML_GW = os.getenv('ML_CONNECTOR_URL', 'http://m5_marketplace_connector:8000')
 SHOPEE_GW = os.getenv('SHOPEE_CONNECTOR_URL', 'http://m5_shopee_connector:8767')
 ML_CLIENT_ID = os.getenv('MELI_CLIENT_ID', '5033172991222056')
-ML_CLIENT_SECRET = os.getenv('MELI_CLIENT_SECRET', 'v0GcPXRnN4poAsoLvUtd02zthpgLqY8F')
+ML_CLIENT_SECRET = os.getenv('MELI_CLIENT_SECRET', '')
 
 # ML Token cache
 _ML_TOKEN = {'token': '', 'expires_at': 0}

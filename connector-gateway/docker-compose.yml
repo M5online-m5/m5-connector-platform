@@ -9,9 +9,9 @@ services:
       - /var/snap/docker/common/connector-gateway:/app
     environment:
       - CONNECTOR_GW_PORT=8766
-      - MELI_CLIENT_ID=5033172991222056
-      - MELI_CLIENT_SECRET=v0GcPXRnN4poAsoLvUtd02zthpgLqY8F
-      - CONNECTOR_SERVICE_KEY=ZhBhvqef6UeyQsBhZAAN4O/opQe6F9QFtsd7VV9mHK0=
+      - MELI_CLIENT_ID=${MELI_CLIENT_ID:?MELI_CLIENT_ID is required}
+      - MELI_CLIENT_SECRET=${MELI_CLIENT_SECRET:?MELI_CLIENT_SECRET is required}
+      - CONNECTOR_SERVICE_KEY=${CONNECTOR_SERVICE_KEY:?CONNECTOR_SERVICE_KEY is required}
       - CONNECTOR_URL=http://m5_marketplace_connector:8000
     networks:
       - proxy

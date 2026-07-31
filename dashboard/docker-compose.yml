@@ -10,7 +10,7 @@ services:
     environment:
       - DASHBOARD_PORT=8768
       - CONNECTOR_GW_URL=http://m5_connector_gateway:8766
-      - CONNECTOR_SERVICE_KEY=ZhBhvqef6UeyQsBhZAAN4O/opQe6F9QFtsd7VV9mHK0=
+      - CONNECTOR_SERVICE_KEY=${CONNECTOR_SERVICE_KEY:?CONNECTOR_SERVICE_KEY is required}
       - AUTOMATION_URL=http://m5_automation_api:8765
     networks:
       - proxy

@@ -9,9 +9,9 @@ services:
       - /var/snap/docker/common/shopee-connector:/app
     environment:
       - SHOPEE_CONNECTOR_PORT=8767
-      - CONNECTOR_SERVICE_KEY=ZhBhvqef6UeyQsBhZAAN4O/opQe6F9QFtsd7VV9mHK0=
-      - SHOPEE_PARTNER_ID=2040104
-      - SHOPEE_API_KEY=shpk595646504f744f4a6a7876534b6d7376535175416e6c435771494c584567
+      - CONNECTOR_SERVICE_KEY=${CONNECTOR_SERVICE_KEY:?CONNECTOR_SERVICE_KEY is required}
+      - SHOPEE_PARTNER_ID=${SHOPEE_PARTNER_ID:?SHOPEE_PARTNER_ID is required}
+      - SHOPEE_API_KEY=${SHOPEE_API_KEY:?SHOPEE_API_KEY is required}
       - SHOPEE_SHOP_ID=851299063
       - SHOPEE_API_URL=https://partner.shopeemobile.com
     networks:
