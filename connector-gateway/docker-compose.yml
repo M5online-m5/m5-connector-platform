@@ -1,26 +1,32 @@
+# P0: localhost-only gateway with shared service-key secret and writes disabled.
 services:
   connector-gateway:
     image: python:3.12-slim
     container_name: m5_connector_gateway
     restart: unless-stopped
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+      - "traefik.http.routers.connector-api.entrypoints=websecure"
+      - "traefik.http.routers.connector-api.rule=Host(`connector-api.m5online.com.br`)"
+      - "traefik.http.routers.connector-api.tls.certresolver=letsencrypt"
+      - "traefik.http.services.connector-api.loadbalancer.server.port=8766"
     working_dir: /app
     command: sh -c "pip install -q fastapi uvicorn httpx pydantic 2>/dev/null && python main.py"
     volumes:
       - /var/snap/docker/common/connector-gateway:/app
+      - /root/.credentials/marketplace_connector/marketplace_service_key:/run/secrets/marketplace_service_key:ro
+      - /root/.credentials/marketplace_connector/shopee_service_key:/run/secrets/shopee_service_key:ro
     environment:
       - CONNECTOR_GW_PORT=8766
-      - MELI_CLIENT_ID=5033172991222056
-      - MELI_CLIENT_SECRET=v0GcPXRnN4poAsoLvUtd02zthpgLqY8F
-      - CONNECTOR_SERVICE_KEY=ZhBhvqef6UeyQsBhZAAN4O/opQe6F9QFtsd7VV9mHK0=
-      - CONNECTOR_URL=http://m5_marketplace_connector:8000
+      - ML_CONNECTOR_URL=http://m5_marketplace_connector:8000
+      - SHOPEE_CONNECTOR_URL=http://m5_shopee_connector:8767
+      - EXTERNAL_WRITES_ENABLED=false
     networks:
       - proxy
-      - proxy_public
     ports:
-      - "8766:8766"
+      - "127.0.0.1:8766:8766"
 
 networks:
   proxy:
-    external: true
-  proxy_public:
     external: true

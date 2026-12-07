@@ -3,22 +3,58 @@ services:
     image: python:3.12-slim
     container_name: m5_shopee_connector
     restart: unless-stopped
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+      - "traefik.http.routers.shopee-api.entrypoints=websecure"
+      - "traefik.http.routers.shopee-api.rule=Host(`shopee-api.m5online.com.br`)"
+      - "traefik.http.routers.shopee-api.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.shopee-api.service=shopee-connector"
+      - "traefik.http.services.shopee-connector.loadbalancer.server.port=8767"
+      - "traefik.http.routers.shopee-callback.entrypoints=websecure"
+      - "traefik.http.routers.shopee-callback.rule=Host(`hub.m5online.com.br`) && PathPrefix(`/shopee-callback`)"
+      - "traefik.http.routers.shopee-callback.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.shopee-callback.service=shopee-connector"
+      - "traefik.http.services.shopee-connector.loadbalancer.server.port=8767"
     working_dir: /app
-    command: sh -c "pip install -q fastapi uvicorn httpx pydantic 2>/dev/null && python main.py"
+    command: sh -c "pip install -q fastapi uvicorn httpx pydantic 2>/dev/null && sh start.sh"
     volumes:
       - /var/snap/docker/common/shopee-connector:/app
     environment:
       - SHOPEE_CONNECTOR_PORT=8767
-      - CONNECTOR_SERVICE_KEY=ZhBhvqef6UeyQsBhZAAN4O/opQe6F9QFtsd7VV9mHK0=
-      - SHOPEE_PARTNER_ID=2040104
-      - SHOPEE_API_KEY=shpk595646504f744f4a6a7876534b6d7376535175416e6c435771494c584567
-      - SHOPEE_SHOP_ID=851299063
       - SHOPEE_API_URL=https://partner.shopeemobile.com
+      - EXTERNAL_WRITES_ENABLED=false
+    secrets:
+      - shopee_service_key
+      - shopee_partner_id
+      - shopee_api_key
+      - shopee_shop_id
     networks:
       - proxy
     ports:
-      - "8767:8767"
+      - "127.0.0.1:8767:8767"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8767/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 networks:
   proxy:
     external: true
+
+secrets:
+  shopee_service_key:
+    file: /root/.credentials/marketplace_connector/shopee_service_key
+  shopee_partner_id:
+    file: /root/.credentials/marketplace_connector/shopee_partner_id
+  shopee_api_key:
+    file: /root/.credentials/marketplace_connector/shopee_api_key
+  shopee_shop_id:
+    file: /root/.credentials/marketplace_connector/shopee_shop_id

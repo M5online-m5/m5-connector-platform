@@ -96,28 +96,70 @@ def health():
     return {'service':'shopee-connector','version':'6.0.0','authorized':bool(_TOKEN.get('access_token'))}
 
 @app.get('/pull/orders')
-async def pull_orders(limit=50, _=Depends(verify_key)):
+async def pull_orders(limit=500, _=Depends(verify_key)):
+    limit=max(1,min(int(limit),1000))
     now=int(time.time())
-    r=await api('/api/v2/order/get_order_list',params={'time_range_field':'create_time','time_from':now-86400*15,'time_to':now,'page_size':min(int(limit),100)})
-    if not r: return {'marketplace':'shopee','count':0,'data':[]}
-    raw=r.get('response',{}).get('order_list',[])
+    raw=[]; cursor=''
+    while len(raw)<limit:
+        params={'time_range_field':'create_time','time_from':now-86400*15,'time_to':now,'page_size':100}
+        if cursor: params['cursor']=cursor
+        r=await api('/api/v2/order/get_order_list',params=params)
+        if not r: break
+        resp=r.get('response',{}) or {}
+        raw.extend(resp.get('order_list',[]))
+        if not resp.get('more'): break
+        cursor=resp.get('next_cursor','')
+        if not cursor: break
+    raw=raw[:limit]
+    if not raw: return {'marketplace':'shopee','count':0,'data':[]}
     sns=[o['order_sn'] for o in raw if o.get('order_sn')]
     dets={}
-    if sns:
-        d=await api('/api/v2/order/get_order_detail',params={'order_sn_list':','.join(sns[:50]),'response_optional_fields':'buyer_username,estimated_shipping_fee'})
+    for i in range(0,len(sns),50):
+        d=await api('/api/v2/order/get_order_detail',params={'order_sn_list':','.join(sns[i:i+50]),'response_optional_fields':'buyer_username,estimated_shipping_fee,total_amount,item_list'})
         if d:
             for o in d.get('response',{}).get('order_list',[]): dets[o.get('order_sn','')]=o
     orders=[]
     for o in raw:
         sn=o.get('order_sn',''); det=dets.get(sn,{})
-        orders.append({'external_id':sn,'status':det.get('order_status',''),'total_amount':float(det.get('escrow_amount',det.get('total_amount',0)) or 0),'currency':det.get('currency','BRL'),'created_at':datetime.fromtimestamp(det.get('create_time',0)).isoformat() if det.get('create_time') else '','customer_name':det.get('buyer_username','')})
+        items=[{'item_id':str(it.get('item_id','')),'title':it.get('item_name',''),'quantity':it.get('model_quantity_purchased',0),'unit_price':float(it.get('model_discounted_price') or it.get('model_original_price') or 0)} for it in det.get('item_list',[])]
+        total=float(det.get('total_amount') or det.get('escrow_amount') or 0)
+        if not total and items: total=sum(it['unit_price']*it['quantity'] for it in items)
+        orders.append({'external_id':sn,'status':det.get('order_status',o.get('order_status','')),'total_amount':total,'currency':det.get('currency','BRL'),'created_at':datetime.fromtimestamp(det.get('create_time',o.get('create_time',0))).isoformat() if det.get('create_time',o.get('create_time')) else '','customer_name':det.get('buyer_username',''),'items':items})
     return {'marketplace':'shopee','count':len(orders),'data':orders}
 
 @app.get('/pull/products')
 async def pull_products(limit=50, offset=0, _=Depends(verify_key)):
     r=await api('/api/v2/product/get_item_list',params={'page_size':min(int(limit),100),'page_number':(int(offset)//int(limit))+1})
-    if not r: return {'marketplace':'shopee','count':0,'data':[]}
-    items=r.get('response',{}).get('item_list',[]); ids=[str(i.get('item_id','')) for i in items if i.get('item_id')]
+    items=(r.get('response',{}) or {}).get('item_list',[]) if r else []
+    if not items:
+        # Shopee get_item_list returns product.error_unknown for this shop;
+        # fall back to products actually sold in recent orders.
+        now=int(time.time())
+        ro=await api('/api/v2/order/get_order_list',params={'time_range_field':'create_time','time_from':now-86400*15,'time_to':now,'page_size':100})
+        sns=[o['order_sn'] for o in (ro.get('response',{}) or {}).get('order_list',[]) if o.get('order_sn')] if ro else []
+        seen={}
+        if sns:
+            dd=await api('/api/v2/order/get_order_detail',params={'order_sn_list':','.join(sns[:50]),'response_optional_fields':'total_amount,item_list'})
+            if dd:
+                for o in dd.get('response',{}).get('order_list',[]):
+                    for it in o.get('item_list',[]):
+                        iid=str(it.get('item_id',''))
+                        if iid and iid not in seen:
+                            seen[iid]={'item_id':iid,'item_name':it.get('item_name',''),'price_info':float(it.get('model_discounted_price') or it.get('model_original_price') or 0)}
+        items=list(seen.values())[:int(limit)]
+        if not items: return {'marketplace':'shopee','count':0,'data':[]}
+        ids=[str(i.get('item_id','')) for i in items if i.get('item_id')]
+        dets={}
+        if ids:
+            d=await api('/api/v2/product/get_item_base_info',params={'item_id_list':','.join(ids[:50])})
+            if d:
+                for o in d.get('response',{}).get('item_list',[]): dets[str(o.get('item_id',''))]=o
+        products=[]
+        for i in items:
+            iid=str(i.get('item_id','')); det=dets.get(iid,{})
+            products.append({'external_id':iid,'title':i.get('item_name','') or det.get('item_name',''),'price':float(i.get('price_info') or 0),'stock':0,'status':'active' if det.get('item_status','NORMAL')=='NORMAL' else 'inactive','source':'orders_fallback'})
+        return {'marketplace':'shopee','count':len(products),'data':products}
+    ids=[str(i.get('item_id','')) for i in items if i.get('item_id')]
     dets={}
     if ids:
         d=await api('/api/v2/product/get_item_base_info',params={'item_id_list':','.join(ids[:50])})

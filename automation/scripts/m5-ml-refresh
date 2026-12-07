@@ -1,0 +1,5 @@
+#!/bin/sh
+# Refresh ML token every 4h so the gateway keeps working (token lasts ~6h).
+echo "[$(date -u +%FT%TZ)] refreshing ML token"
+docker exec m5_marketplace_connector sh -c 'curl -s -m 20 -X POST localhost:8000/integrations/mercadolivre/oauth/refresh -H "X-Service-Key: $(cat /run/secrets/marketplace_service_key)"'
+echo
